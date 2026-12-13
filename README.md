@@ -58,7 +58,7 @@ framework = "react"
 window = { width = 1100, height = 720 }
 ```
 
-`window` lets the owner open the project in its own window of the Shelly app, with the project's icon and name and its own taskbar button, and put a shortcut to it on the desktop and in the Start menu. `window = true` takes 1100 × 720; sides are 320–3840 pixels.
+`window` lets the owner open the project in its own window of the Shelly app, with the project's icon and name and its own taskbar button, and make a shortcut to it: on the desktop and in Start on Windows, in Applications on a Mac, in the app menu on Linux. A public site of such a project is also an installable web app: Chrome and Edge offer to install it on a computer or a phone with the same name and icon. `window = true` takes 1100 × 720; sides are 320–3840 pixels.
 
 A typo never passes silently: an unknown key or a wrong value stops the deploy with the line of the problem. Settings types are `number`, `choice`, `toggle`, `volume`, `folders` and `secret`. Projects made before `shelly.toml` describe themselves in `shelly.config.ts`; the core still reads it, and the app moves it to `shelly.toml` in one click.
 
