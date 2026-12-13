@@ -19,7 +19,7 @@ export interface ProjectConfig {
 	description?: string | { en: string; ru: string }
 	permissions?: Permission[];
 	settings?: Record<string, Setting>;
-	ui?: { framework?: "react" | "vue"; build?: string; output?: string }
+	ui?: { framework?: "react" | "vue"; build?: string; output?: string; window?: boolean | { width?: number; height?: number } }
 }
 
 export interface WidgetConfig {
