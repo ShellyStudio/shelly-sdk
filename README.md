@@ -4,10 +4,10 @@
 
 **Everything a Shelly project can do — in TypeScript or Python.**
 
-HTTP routes and WebSockets, a SQLite database, background jobs, settings, files on your volumes, devices, live updates and notifications — for apps that run on your [Shelly](https://github.com/ShellySoftware/shelly) home server.
+HTTP routes and WebSockets, a SQLite database, background jobs, settings, files on your volumes, devices, live updates and notifications — for apps that run on your [Shelly](https://github.com/ShellyStudio/shelly) home server.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
-[![Shelly](https://img.shields.io/badge/runs%20on-Shelly-ff3b3b)](https://github.com/ShellySoftware/shelly)
+[![Shelly](https://img.shields.io/badge/runs%20on-Shelly-ff3b3b)](https://github.com/ShellyStudio/shelly)
 
 </div>
 
@@ -196,7 +196,7 @@ The full TypeScript signatures are in [`typescript/index.d.ts`](typescript/index
 For TypeScript completions and type checks outside Shelly:
 
 ```sh
-npm install --save-dev github:ShellySoftware/shelly-sdk
+npm install --save-dev github:ShellyStudio/shelly-sdk
 ```
 
 For Python, point your editor at the `python/` folder of this repository, for example `"python.analysis.extraPaths": ["path/to/shelly-sdk/python"]` in VS Code.

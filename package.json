@@ -6,9 +6,9 @@
 	"type": "module",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/ShellySoftware/shelly-sdk.git"
+		"url": "git+https://github.com/ShellyStudio/shelly-sdk.git"
 	},
-	"homepage": "https://github.com/ShellySoftware/shelly-sdk#readme",
+	"homepage": "https://github.com/ShellyStudio/shelly-sdk#readme",
 	"main": "./typescript/index.js",
 	"types": "./typescript/index.d.ts",
 	"exports": {
