@@ -137,6 +137,36 @@ The page talks to the server through `@shelly/sdk/ui`. It works the same whichev
 
 `@shelly/sdk/react` and `@shelly/sdk/vue` add `useApi`, `useLive`, `useSocket`, `useMedia` and `useAppTheme`.
 
+## Now playing
+
+A page that plays something tells Shelly with `app.playing`, and the island in the taskbar (Windows) or the menu bar (macOS) shows the cover, the name and the time. The player buttons in the island come back as `app.on("media")`. While a project plays, the island shows it instead of what plays on the computer.
+
+```js
+import { app } from "@shelly/sdk/ui";
+
+const report = () => app.playing({ title: "Interstellar", subtitle: "Cinema", isPlaying: !video.paused, position: video.currentTime, duration: video.duration });
+video.onplay = video.onpause = video.onseeked = report;
+app.on("media", action => (action === "toggle" ? (video.paused ? video.play() : video.pause()) : undefined));
+addEventListener("pagehide", () => app.playing(null));
+```
+
+## Widgets
+
+A project can put small pages on the desktop. Each `[[widgets]]` entry in `shelly.toml` is a page from `ui/` that the owner adds in the Shelly app, drags to any place and any monitor, and resizes:
+
+```toml
+[[widgets]]
+id = "now-playing"
+name = { en = "Now playing", ru = "Сейчас играет" }
+page = "widgets/now-playing.html"
+size = { width = 320, height = 160 }
+min = { width = 240, height = 120 }
+max = { width = 640, height = 320 }
+resizable = true
+```
+
+The page is drawn by the project itself on a transparent background (keep `html` and `body` transparent and do not set `color-scheme` on the page, or the browser paints a solid backdrop behind it; follow `app.theme` instead), and talks to the server through `@shelly/sdk/ui` like any page: `api`, `live`, `app.theme`. Sides are 80–1600 pixels. Without `min` and `max` a widget shrinks to half and grows to double its size; `resizable = false` keeps it fixed. A project can have up to ten widgets. With `[ui] framework`, every widget page is built next to `index.html`.
+
 ## What is inside
 
 | Module | What it does | In `[permissions]` |

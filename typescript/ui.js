@@ -70,7 +70,8 @@ export const media = {
 	}
 }
 
-const listeners = { theme: new Set(), language: new Set() }
+const listeners = { theme: new Set(), language: new Set(), media: new Set() }
+const MEDIA_ACTIONS = ["play", "pause", "toggle", "next", "previous"];
 const SYSTEM_DARK = matchMedia("(prefers-color-scheme: dark)");
 const GIVEN_THEME = PAGE.searchParams.get("theme");
 const GIVEN_LANGUAGE = PAGE.searchParams.get("language");
@@ -90,6 +91,13 @@ addEventListener("message", event => {
 	for (const key of ["theme", "language"]) change(key, event.data[key]);
 });
 
+addEventListener("message", event => {
+	if (event.source !== parent || event.data?.type !== "shelly:media" || !MEDIA_ACTIONS.includes(event.data.action)) return;
+	listeners.media.forEach(listener => listener(event.data.action));
+});
+
+const secondsOf = value => (Number.isFinite(value) && value >= 0 ? value : null);
+
 if (GIVEN_THEME === null) SYSTEM_DARK.addEventListener("change", event => change("theme", event.matches ? "dark" : "light"));
 
 export const app = {
@@ -105,6 +113,23 @@ export const app = {
 	},
 	toast(text, options = {}) {
 		parent.postMessage({ type: "shelly:toast", text: String(text), tone: options.tone ?? "neutral" }, "*");
+	},
+	playing(info) {
+		if (!info || !info.title) {
+			parent.postMessage({ type: "shelly:playing", info: null }, "*");
+			return;
+		}
+		parent.postMessage({
+			type: "shelly:playing",
+			info: {
+				title: String(info.title).slice(0, 200),
+				subtitle: info.subtitle ? String(info.subtitle).slice(0, 200) : null,
+				cover: info.cover ? new URL(String(info.cover), location.href).href : null,
+				isPlaying: info.isPlaying !== false,
+				position: secondsOf(info.position),
+				duration: secondsOf(info.duration)
+			}
+		}, "*");
 	}
 }
 

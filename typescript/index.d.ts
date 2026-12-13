@@ -22,6 +22,16 @@ export interface ProjectConfig {
 	ui?: { framework?: "react" | "vue"; build?: string; output?: string }
 }
 
+export interface WidgetConfig {
+	id: string;
+	name?: string | { en: string; ru: string }
+	page: string;
+	size: { width: number; height: number }
+	min?: { width: number; height: number }
+	max?: { width: number; height: number }
+	resizable?: boolean;
+}
+
 export declare function defineProject(config: ProjectConfig): ProjectConfig;
 
 export declare const allow: {
