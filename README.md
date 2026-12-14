@@ -138,7 +138,7 @@ The page talks to the server through `@shelly/sdk/ui`. It works the same whichev
 </script>
 ```
 
-`@shelly/sdk/react` and `@shelly/sdk/vue` add `useApi`, `useLive`, `useSocket`, `useMedia` and `useAppTheme`.
+`@shelly/sdk/react` and `@shelly/sdk/vue` add `useApi`, `useLive`, `useSocket`, `useMedia`, `useComputer` and `useAppTheme`.
 
 ## Now playing
 
@@ -191,6 +191,27 @@ window = { width = 1100, height = 720, titlebar = false }
 
 Any element with `data-shelly-drag` moves the window, and a double click on it maximizes the window; buttons, links, fields and anything inside `data-shelly-no-drag` stay clickable. `app.window.titlebar` is `false` only in such a window, so the same page can hide its title bar in a browser or in Shelly. On macOS the system buttons stay at the top left over the page, so on Windows and Linux the page draws minimize, maximize and close itself, and on macOS it leaves `app.window.inset` pixels free at the left of its bar (also in the CSS variable `--shelly-titlebar-inset`) and hides its own buttons. `app.window.isMaximized` and `app.on("maximize")` follow the window state.
 
+## This computer
+
+A page opened in the Shelly app — a widget, the project's own window or the Interface tab — can see the computer it is open on. The project asks for the parts it needs, and the owner allows each one on the Permissions tab:
+
+```toml
+[permissions]
+computer = ["system", "cpu", "memory", "disks", "network", "battery", "media"]
+```
+
+```js
+import { app } from "@shelly/sdk/ui";
+
+app.on("computer", ({ cpu, memory, network }) => {
+	load.textContent = `${Math.round(cpu.usage)}%`;
+	used.value = memory.used / memory.total;
+	speed.textContent = `${Math.round(network.received / 1024)} KB/s`;
+});
+```
+
+While at least one handler listens and the window is visible, the app reads the computer every 1.5 seconds and passes only the allowed parts; `app.computer.cpu` and the others keep the last data, and `app.computer.parts` lists the allowed parts. `system` is `{ name, os, uptime }`; `cpu` is `{ usage, cores, frequency, brand }` with the load in percent overall and per core; `memory` is `{ total, used, swapTotal, swapUsed }` and `disks` is `[{ name, mount, total, free, isRemovable }]` in bytes; `network` is `{ received, sent }` in bytes per second; `battery` is `{ level, isCharging, secondsLeft }` or `null` without a battery; `media` is `{ playing, volume }` with what plays on the computer and the volume `{ level, isMuted }` — on Windows for now. The data stays on that computer and reaches the server only if the page sends it. In a browser outside Shelly nothing comes.
+
 ## What is inside
 
 | Module | What it does | In `[permissions]` |
@@ -206,6 +227,7 @@ Any element with `data-shelly-drag` moves the window, and a double click on it m
 | `notifications` | Send a notification to the Shelly app | `notifications = true` |
 | `devices` | Play, pause, seek and set the volume on a TV, Chromecast or speaker | `devices = [name]` |
 | `live` | Push fresh data to every open page of the project | — |
+| `app.computer` (page) | The processor, memory, disks, network, battery and what plays on the computer the page is open on | `computer = [part]` |
 | `server` | React to disk and pool events | — |
 | `log` | Lines in the project's log | — |
 | outside requests | Any HTTP client in either language; every other address stays closed | `network = [host]` |

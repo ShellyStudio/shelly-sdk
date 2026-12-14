@@ -61,6 +61,14 @@ const subscribeToApp = listener => {
 	}
 }
 
+export const useComputer = () => {
+	const [data, setData] = useState(null);
+
+	useEffect(() => app.on("computer", setData), []);
+
+	return data;
+}
+
 export const useAppTheme = () => {
 	const snapshot = useSyncExternalStore(subscribeToApp, () => `${app.theme}:${app.language}`);
 	const [theme, language] = snapshot.split(":");

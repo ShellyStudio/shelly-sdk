@@ -70,7 +70,9 @@ export const media = {
 	}
 }
 
-const listeners = { theme: new Set(), language: new Set(), media: new Set(), maximize: new Set() }
+const listeners = { theme: new Set(), language: new Set(), media: new Set(), maximize: new Set(), computer: new Set() }
+const COMPUTER_PARTS = ["system", "cpu", "memory", "disks", "network", "battery", "media"];
+const computerState = { data: null, parts: [] }
 const MEDIA_ACTIONS = ["play", "pause", "toggle", "next", "previous"];
 const SYSTEM_DARK = matchMedia("(prefers-color-scheme: dark)");
 const GIVEN_THEME = PAGE.searchParams.get("theme");
@@ -89,6 +91,13 @@ const change = (key, value) => {
 addEventListener("message", event => {
 	if (event.source !== parent || event.data?.type !== "shelly:app") return;
 	for (const key of ["theme", "language"]) change(key, event.data[key]);
+});
+
+addEventListener("message", event => {
+	if (event.source !== parent || event.data?.type !== "shelly:computer" || typeof event.data.data !== "object" || event.data.data === null) return;
+	computerState.data = Object.freeze(event.data.data);
+	computerState.parts = Object.freeze(Array.isArray(event.data.parts) ? event.data.parts.filter(part => typeof part === "string") : []);
+	listeners.computer.forEach(listener => listener(computerState.data));
 });
 
 addEventListener("message", event => {
@@ -136,9 +145,20 @@ export const app = {
 		return state.language;
 	},
 	on(event, handler) {
-		listeners[event]?.add(handler);
-		return () => listeners[event]?.delete(handler);
+		const set = listeners[event];
+		if (!set) return () => undefined;
+		set.add(handler);
+		if (event === "computer" && set.size === 1) parent.postMessage({ type: "shelly:computer-start" }, "*");
+		if (event === "computer" && computerState.data) handler(computerState.data);
+		return () => {
+			if (!set.delete(handler)) return;
+			if (event === "computer" && set.size === 0) parent.postMessage({ type: "shelly:computer-stop" }, "*");
+		}
 	},
+	computer: Object.freeze(Object.defineProperties({}, {
+		...Object.fromEntries(COMPUTER_PARTS.map(part => [part, { get: () => computerState.data?.[part] ?? null, enumerable: true }])),
+		parts: { get: () => computerState.parts, enumerable: true }
+	})),
 	window: {
 		get titlebar() {
 			return HAS_TITLEBAR;

@@ -44,6 +44,7 @@ export declare const allow: {
 	jobs(): Permission;
 	notifications(): Permission;
 	network(host: string): Permission;
+	computer(part: "system" | "cpu" | "memory" | "disks" | "network" | "battery" | "media"): Permission;
 }
 
 export declare const setting: {

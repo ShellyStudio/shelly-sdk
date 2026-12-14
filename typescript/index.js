@@ -56,7 +56,8 @@ export const allow = {
 	domain: () => permission("domain"),
 	jobs: () => permission("jobs"),
 	notifications: () => permission("notify"),
-	network: host => permission("network", host)
+	network: host => permission("network", host),
+	computer: part => permission("computer", part)
 }
 
 export const setting = {

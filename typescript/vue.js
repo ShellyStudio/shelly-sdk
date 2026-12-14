@@ -69,6 +69,14 @@ export const useLive = (channel, initial) => {
 	return data;
 }
 
+export const useComputer = () => {
+	const data = shallowRef(null);
+	onScopeDispose(app.on("computer", value => {
+		data.value = value;
+	}));
+	return data;
+}
+
 export const useAppTheme = () => {
 	const theme = ref(app.theme);
 	const language = ref(app.language);
