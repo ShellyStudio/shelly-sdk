@@ -70,7 +70,7 @@ export const media = {
 	}
 }
 
-const listeners = { theme: new Set(), language: new Set(), media: new Set() }
+const listeners = { theme: new Set(), language: new Set(), media: new Set(), maximize: new Set() }
 const MEDIA_ACTIONS = ["play", "pause", "toggle", "next", "previous"];
 const SYSTEM_DARK = matchMedia("(prefers-color-scheme: dark)");
 const GIVEN_THEME = PAGE.searchParams.get("theme");
@@ -96,6 +96,34 @@ addEventListener("message", event => {
 	listeners.media.forEach(listener => listener(event.data.action));
 });
 
+const HAS_TITLEBAR = PAGE.searchParams.get("titlebar") !== "0";
+const INSET = Math.max(0, Math.min(200, Number(PAGE.searchParams.get("inset")) || 0));
+const NOT_DRAGGING = "button, a, input, select, textarea, label, [contenteditable], [data-shelly-no-drag]";
+const windowState = { isMaximized: false }
+
+const windowAction = action => {
+	if (!HAS_TITLEBAR) parent.postMessage({ type: "shelly:window", action }, "*");
+}
+
+const dragTarget = target => target instanceof Element && target.closest("[data-shelly-drag]") && !target.closest(NOT_DRAGGING);
+
+addEventListener("message", event => {
+	if (event.source !== parent || event.data?.type !== "shelly:window" || typeof event.data.isMaximized !== "boolean") return;
+	if (event.data.isMaximized === windowState.isMaximized) return;
+	windowState.isMaximized = event.data.isMaximized;
+	listeners.maximize.forEach(listener => listener(windowState.isMaximized));
+});
+
+if (!HAS_TITLEBAR) {
+	document.documentElement.style.setProperty("--shelly-titlebar-inset", `${INSET}px`);
+	addEventListener("mousedown", event => {
+		if (event.button === 0 && event.detail === 1 && dragTarget(event.target)) windowAction("drag");
+	});
+	addEventListener("dblclick", event => {
+		if (dragTarget(event.target)) windowAction("toggle-maximize");
+	});
+}
+
 const secondsOf = value => (Number.isFinite(value) && value >= 0 ? value : null);
 
 if (GIVEN_THEME === null) SYSTEM_DARK.addEventListener("change", event => change("theme", event.matches ? "dark" : "light"));
@@ -110,6 +138,26 @@ export const app = {
 	on(event, handler) {
 		listeners[event]?.add(handler);
 		return () => listeners[event]?.delete(handler);
+	},
+	window: {
+		get titlebar() {
+			return HAS_TITLEBAR;
+		},
+		get inset() {
+			return INSET;
+		},
+		get isMaximized() {
+			return windowState.isMaximized;
+		},
+		minimize() {
+			windowAction("minimize");
+		},
+		toggleMaximize() {
+			windowAction("toggle-maximize");
+		},
+		close() {
+			windowAction("close");
+		}
 	},
 	toast(text, options = {}) {
 		parent.postMessage({ type: "shelly:toast", text: String(text), tone: options.tone ?? "neutral" }, "*");

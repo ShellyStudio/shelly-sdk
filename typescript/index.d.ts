@@ -19,7 +19,7 @@ export interface ProjectConfig {
 	description?: string | { en: string; ru: string }
 	permissions?: Permission[];
 	settings?: Record<string, Setting>;
-	ui?: { framework?: "react" | "vue"; build?: string; output?: string; window?: boolean | { width?: number; height?: number } }
+	ui?: { framework?: "react" | "vue"; build?: string; output?: string; window?: boolean | { width?: number; height?: number; titlebar?: boolean } }
 }
 
 export interface WidgetConfig {
@@ -30,6 +30,7 @@ export interface WidgetConfig {
 	min?: { width: number; height: number }
 	max?: { width: number; height: number }
 	resizable?: boolean;
+	glass?: boolean | { opacity?: number }
 }
 
 export declare function defineProject(config: ProjectConfig): ProjectConfig;

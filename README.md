@@ -166,9 +166,30 @@ size = { width = 320, height = 160 }
 min = { width = 240, height = 120 }
 max = { width = 640, height = 320 }
 resizable = true
+glass = { opacity = 0.4 }
 ```
 
-The page is drawn by the project itself on a transparent background (keep `html` and `body` transparent and do not set `color-scheme` on the page, or the browser paints a solid backdrop behind it; follow `app.theme` instead), and talks to the server through `@shelly/sdk/ui` like any page: `api`, `live`, `app.theme`. Sides are 80–1600 pixels. Without `min` and `max` a widget shrinks to half and grows to double its size; `resizable = false` keeps it fixed. A project can have up to ten widgets. With `[ui] framework`, every widget page is built next to `index.html`.
+The page is drawn by the project itself on a transparent background (keep `html` and `body` transparent and do not set `color-scheme` on the page, or the browser paints a solid backdrop behind it; follow `app.theme` instead), and talks to the server through `@shelly/sdk/ui` like any page: `api`, `live`, `app.theme`. Sides are 80–1600 pixels. Without `min` and `max` a widget shrinks to half and grows to double its size; `resizable = false` keeps it fixed. `glass = true` puts the widget on frosted glass: Shelly blurs whatever is behind the window and tints it with the app theme, half transparent by default; `glass = { opacity = 0.4 }` sets how much of the tint covers the blur, from 0 (only blur) to 1 (solid). With glass the page keeps its own background transparent and draws only its content. Windows and macOS blur natively; on Linux the tint is solid. A project can have up to ten widgets. With `[ui] framework`, every widget page is built next to `index.html`.
+
+## Own window and its title bar
+
+`[ui] window` lets the owner open the project in its own window of the Shelly app. With `titlebar = false` the window has no system title bar, and the page draws its own:
+
+```toml
+[ui]
+window = { width = 1100, height = 720, titlebar = false }
+```
+
+```html
+<header data-shelly-drag class="titlebar">
+	<span>Notes</span>
+	<button onclick="app.window.minimize()">–</button>
+	<button onclick="app.window.toggleMaximize()">□</button>
+	<button onclick="app.window.close()">×</button>
+</header>
+```
+
+Any element with `data-shelly-drag` moves the window, and a double click on it maximizes the window; buttons, links, fields and anything inside `data-shelly-no-drag` stay clickable. `app.window.titlebar` is `false` only in such a window, so the same page can hide its title bar in a browser or in Shelly. On macOS the system buttons stay at the top left over the page, so on Windows and Linux the page draws minimize, maximize and close itself, and on macOS it leaves `app.window.inset` pixels free at the left of its bar (also in the CSS variable `--shelly-titlebar-inset`) and hides its own buttons. `app.window.isMaximized` and `app.on("maximize")` follow the window state.
 
 ## What is inside
 
