@@ -70,8 +70,8 @@ class Gpu:
     def cards(self) -> list[dict[str, Any]]:
         return snake(_call("cards"))
 
-    def upscale(self, source: dict[str, Any], scale: int = 2, to: str | None = None, card: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict[str, Any]:
-        task = _call("upscale", {**_source(source, "upscale"), "scale": scale, "to": to, "card": card})
+    def upscale(self, source: dict[str, Any], scale: int = 2, to: str | None = None, card: str | None = None, cards: str | list[str] | None = None, codec: str | None = None, quality: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict[str, Any]:
+        task = _call("upscale", {**_source(source, "upscale"), "scale": scale, "to": to, "card": card, "cards": cards, "codec": codec, "quality": quality})
         return _wait(task, on_progress)
 
     def transcode(self, source: dict[str, Any], to: str, codec: str = "hevc", height: int | None = None, quality: str = "balanced", card: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict[str, Any]:

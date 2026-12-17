@@ -226,7 +226,7 @@ While at least one handler listens and the window is visible, the app reads the 
 | `jobs` | Run code `every` 15m, 1h or 1d, or on a `cron` schedule | `jobs = true` |
 | `notifications` | Send a notification to the Shelly app | `notifications = true` |
 | `devices` | Play, pause, seek and set the volume on a TV, Chromecast or speaker | `devices = [name]` |
-| `gpu` | The server's graphics cards: `cards`, `upscale` a photo 2 or 4 times, `transcode` a video to H.264, HEVC or AV1, with a queue per card and progress | `gpu = true` |
+| `gpu` | The server's graphics cards: `cards`, `upscale` a photo or a video 2 to 4 times, a video in pieces over several cards, `transcode` a video to H.264, HEVC or AV1, with a queue per card and progress | `gpu = true` |
 | `live` | Push fresh data to every open page of the project | — |
 | `app.computer` (page) | The processor, memory, disks, network, battery and what plays on the computer the page is open on | `computer = [part]` |
 | `server` | React to disk and pool events | — |

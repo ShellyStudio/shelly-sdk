@@ -446,7 +446,7 @@ const gpuWait = async (task, onProgress) => {
 export const gpu = {
 	cards: () => gpuCall("cards"),
 	upscale: async (source, options = {}) => {
-		const task = await gpuCall("upscale", { ...gpuSource(source, "upscale"), scale: options.scale, to: options.to, card: options.card });
+		const task = await gpuCall("upscale", { ...gpuSource(source, "upscale"), scale: options.scale, to: options.to, card: options.card, cards: options.cards, codec: options.codec, quality: options.quality });
 		return gpuWait(task, options.onProgress);
 	},
 	transcode: async (source, options = {}) => {
