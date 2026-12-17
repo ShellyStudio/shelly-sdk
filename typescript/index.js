@@ -57,7 +57,8 @@ export const allow = {
 	jobs: () => permission("jobs"),
 	notifications: () => permission("notify"),
 	network: host => permission("network", host),
-	computer: part => permission("computer", part)
+	computer: part => permission("computer", part),
+	gpu: () => permission("gpu")
 }
 
 export const setting = {

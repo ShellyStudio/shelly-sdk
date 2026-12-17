@@ -1,7 +1,7 @@
 export type SettingValue = string | number | boolean | string[];
 
 export interface Permission {
-	kind: "volume" | "remote" | "device" | "public" | "domain" | "jobs" | "notify" | "network";
+	kind: "volume" | "remote" | "device" | "public" | "domain" | "jobs" | "notify" | "network" | "computer" | "gpu";
 	target: string | null;
 }
 
@@ -45,6 +45,7 @@ export declare const allow: {
 	notifications(): Permission;
 	network(host: string): Permission;
 	computer(part: "system" | "cpu" | "memory" | "disks" | "network" | "battery" | "media"): Permission;
+	gpu(): Permission;
 }
 
 export declare const setting: {
