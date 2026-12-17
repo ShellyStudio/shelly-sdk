@@ -388,6 +388,74 @@ export const devices = {
 	get: openDevice
 }
 
+const GPU_POLL_MS = 1000;
+
+const GPU_PROBLEMS = {
+	"gpu-not-allowed": "the project may not use graphics cards — add allow.gpu() and let the owner allow it",
+	"gpu-volume-not-allowed": "the project may not use this volume",
+	"gpu-no-card": "no graphics card is free for projects",
+	"gpu-file-not-found": "no such file",
+	"gpu-unsupported": "not supported",
+	"gpu-bad-request": "wrong options",
+	"gpu-timeout": "the task took too long",
+	"gpu-image-failed": "the graphics card image did not build",
+	"gpu-task-failed": "the task failed"
+}
+
+const gpuCall = async (operation, body) => {
+	const { status, raw } = await coreRequest(`/__core/gpu/${operation}`, body === undefined ? "GET" : "POST", body === undefined ? undefined : JSON.stringify(body), "application/json").catch(error => {
+		throw error.message === "this works only inside Shelly" ? new Error("gpu works only inside Shelly") : error;
+	});
+	const answer = raw.length > 0 ? (() => {
+		try {
+			return JSON.parse(raw.toString("utf8"));
+		} catch {
+			return null;
+		}
+	})() : null;
+	if (status >= 400) throw gpuError(answer?.code ?? "gpu-task-failed", answer?.reason ?? `answered ${status}`);
+	return answer;
+}
+
+const gpuError = (code, reason) => {
+	const error = new Error(`gpu: ${GPU_PROBLEMS[code] ?? "the task failed"}${reason ? `: ${reason}` : ""}`);
+	error.code = code;
+	return error;
+}
+
+const gpuSource = (source, name) => {
+	const volume = typeof source?.volume === "string" ? source.volume : source?.volume?.name;
+	if (typeof volume !== "string" || typeof source?.path !== "string") throw new TypeError(`gpu.${name}: give { volume, path }`);
+	return { volume, path: source.path }
+}
+
+const gpuWait = async (task, onProgress) => {
+	let last = null;
+	for (;;) {
+		if (typeof onProgress === "function" && typeof task.progress === "number" && task.progress !== last) {
+			last = task.progress;
+			onProgress(task.progress);
+		}
+		if (task.state === "done") return task.result;
+		if (task.state === "failed") throw gpuError(task.error?.code ?? "gpu-task-failed", task.error?.message);
+		await new Promise(resolve => setTimeout(resolve, GPU_POLL_MS));
+		task = await gpuCall(`jobs/${task.id}`);
+	}
+}
+
+export const gpu = {
+	cards: () => gpuCall("cards"),
+	upscale: async (source, options = {}) => {
+		const task = await gpuCall("upscale", { ...gpuSource(source, "upscale"), scale: options.scale, to: options.to, card: options.card });
+		return gpuWait(task, options.onProgress);
+	},
+	transcode: async (source, options = {}) => {
+		if (typeof options?.to !== "string") throw new TypeError("gpu.transcode: give options.to, where to save the video");
+		const task = await gpuCall("transcode", { ...gpuSource(source, "transcode"), to: options.to, codec: options.codec, quality: options.quality, height: options.height, card: options.card });
+		return gpuWait(task, options.onProgress);
+	}
+}
+
 let opened = null;
 
 const sqlValue = value => (typeof value === "boolean" ? Number(value) : value === undefined ? null : value instanceof Date ? value.toISOString() : value);

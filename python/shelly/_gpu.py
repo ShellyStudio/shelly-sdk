@@ -1,0 +1,84 @@
+import json
+import time
+from typing import Any, Callable
+
+from shelly._storage import CoreUnavailable, Volume, core_request, snake
+
+POLL_SECONDS = 1.0
+GPU_PROBLEMS = {
+    "gpu-not-allowed": "the project may not use graphics cards — add gpu = true to [permissions] and let the owner allow it",
+    "gpu-volume-not-allowed": "the project may not use this volume",
+    "gpu-no-card": "no graphics card is free for projects",
+    "gpu-file-not-found": "no such file",
+    "gpu-unsupported": "not supported",
+    "gpu-bad-request": "wrong options",
+    "gpu-timeout": "the task took too long",
+    "gpu-image-failed": "the graphics card image did not build",
+    "gpu-task-failed": "the task failed"
+}
+
+
+class GpuError(RuntimeError):
+    def __init__(self, code: str, reason: str | None) -> None:
+        super().__init__(f"gpu: {GPU_PROBLEMS.get(code, 'the task failed')}{f': {reason}' if reason else ''}")
+        self.code = code
+
+
+def _call(operation: str, body: dict[str, Any] | None = None) -> Any:
+    payload = None if body is None else json.dumps({key: value for key, value in body.items() if value is not None}).encode("utf-8")
+    try:
+        status, raw = core_request(f"/__core/gpu/{operation}", "GET" if body is None else "POST", payload, "application/json")
+    except CoreUnavailable:
+        raise RuntimeError("gpu works only inside Shelly") from None
+    try:
+        answer = json.loads(raw) if raw else None
+    except ValueError:
+        answer = None
+    if status >= 400:
+        code = answer.get("code") if isinstance(answer, dict) else None
+        reason = answer.get("reason") if isinstance(answer, dict) else None
+        raise GpuError(code or "gpu-task-failed", reason or f"answered {status}")
+    return answer
+
+
+def _source(source: dict[str, Any], name: str) -> dict[str, str]:
+    volume = source.get("volume") if isinstance(source, dict) else None
+    volume_name = volume.name if isinstance(volume, Volume) else volume
+    path = source.get("path") if isinstance(source, dict) else None
+    if not isinstance(volume_name, str) or not isinstance(path, str):
+        raise TypeError(f"gpu.{name}: give {{\"volume\": ..., \"path\": ...}}")
+    return {"volume": volume_name, "path": path}
+
+
+def _wait(task: dict[str, Any], on_progress: Callable[[float], None] | None) -> Any:
+    last = None
+    while True:
+        progress = task.get("progress")
+        if on_progress is not None and isinstance(progress, (int, float)) and progress != last:
+            last = progress
+            on_progress(float(progress))
+        if task.get("state") == "done":
+            return snake(task.get("result"))
+        if task.get("state") == "failed":
+            error = task.get("error") or {}
+            raise GpuError(error.get("code") or "gpu-task-failed", error.get("message"))
+        time.sleep(POLL_SECONDS)
+        task = _call(f"jobs/{task['id']}")
+
+
+class Gpu:
+    def cards(self) -> list[dict[str, Any]]:
+        return snake(_call("cards"))
+
+    def upscale(self, source: dict[str, Any], scale: int = 2, to: str | None = None, card: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict[str, Any]:
+        task = _call("upscale", {**_source(source, "upscale"), "scale": scale, "to": to, "card": card})
+        return _wait(task, on_progress)
+
+    def transcode(self, source: dict[str, Any], to: str, codec: str = "hevc", height: int | None = None, quality: str = "balanced", card: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict[str, Any]:
+        if not isinstance(to, str):
+            raise TypeError("gpu.transcode: give to, where to save the video")
+        task = _call("transcode", {**_source(source, "transcode"), "to": to, "codec": codec, "height": height, "quality": quality, "card": card})
+        return _wait(task, on_progress)
+
+
+gpu = Gpu()

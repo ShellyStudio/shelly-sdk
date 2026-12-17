@@ -232,3 +232,22 @@ export interface Device {
 export declare const devices: {
 	get(name: string): Device;
 }
+
+export interface GpuCard {
+	id: string;
+	name: string;
+	vendor: "nvidia" | "amd" | "intel" | "other";
+	memory: number | null;
+	isBusy: boolean;
+}
+
+export interface GpuSource {
+	volume: Volume | string;
+	path: string;
+}
+
+export declare const gpu: {
+	cards(): Promise<GpuCard[]>;
+	upscale(source: GpuSource, options?: { scale?: 2 | 4; to?: string; card?: string; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; cards: string[] }>;
+	transcode(source: GpuSource, options: { to: string; codec?: "h264" | "hevc" | "av1"; height?: number; quality?: "small" | "balanced" | "best"; card?: string; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; sizeBytes: number }>;
+}
