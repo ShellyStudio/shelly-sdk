@@ -246,8 +246,21 @@ export interface GpuSource {
 	path: string;
 }
 
+export interface GpuTranscript {
+	language: string;
+	text: string;
+	segments: { start: number; end: number; text: string }[];
+	volume: string | null;
+	path: string | null;
+	card: string;
+}
+
 export declare const gpu: {
 	cards(): Promise<GpuCard[]>;
 	upscale(source: GpuSource, options?: { scale?: 2 | 3 | 4; to?: string; card?: string; cards?: "all" | string[]; codec?: "h264" | "hevc"; quality?: "small" | "balanced" | "best"; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; cards: string[] }>;
 	transcode(source: GpuSource, options: { to: string; codec?: "h264" | "hevc" | "av1"; height?: number; quality?: "small" | "balanced" | "best"; card?: string; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; sizeBytes: number }>;
+	embed(input: string | GpuSource): Promise<number[]>;
+	embed(input: (string | GpuSource)[]): Promise<(number[] | null)[]>;
+	similarity(left: number[], right: number[]): number;
+	transcribe(source: GpuSource, options?: { language?: string; translateTo?: "en"; subtitles?: string; card?: string; onProgress?: (part: number) => void }): Promise<GpuTranscript>;
 }

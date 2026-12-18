@@ -14,6 +14,7 @@ GPU_PROBLEMS = {
     "gpu-bad-request": "wrong options",
     "gpu-timeout": "the task took too long",
     "gpu-image-failed": "the graphics card image did not build",
+    "gpu-model-failed": "the model did not download",
     "gpu-task-failed": "the task failed"
 }
 
@@ -50,6 +51,12 @@ def _source(source: dict[str, Any], name: str) -> dict[str, str]:
     return {"volume": volume_name, "path": path}
 
 
+def _embed_item(item: Any) -> dict[str, str]:
+    if isinstance(item, str):
+        return {"text": item}
+    return _source(item, "embed")
+
+
 def _wait(task: dict[str, Any], on_progress: Callable[[float], None] | None) -> Any:
     last = None
     while True:
@@ -79,6 +86,25 @@ class Gpu:
             raise TypeError("gpu.transcode: give to, where to save the video")
         task = _call("transcode", {**_source(source, "transcode"), "to": to, "codec": codec, "height": height, "quality": quality, "card": card})
         return _wait(task, on_progress)
+
+    def transcribe(self, source: dict[str, Any], language: str = "auto", translate_to: str | None = None, subtitles: str | None = None, card: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict[str, Any]:
+        task = _call("transcribe", {**_source(source, "transcribe"), "language": language, "translateTo": translate_to, "subtitles": subtitles, "card": card})
+        return _wait(task, on_progress)
+
+    def embed(self, value: Any) -> Any:
+        is_list = isinstance(value, list)
+        task = _call("embed", {"items": [_embed_item(item) for item in (value if is_list else [value])]})
+        items = _wait(task, None)["items"]
+        if is_list:
+            return [item.get("vector") for item in items]
+        if not items or not items[0].get("vector"):
+            raise GpuError("gpu-unsupported", items[0].get("error") if items else None)
+        return items[0]["vector"]
+
+    def similarity(self, left: list[float], right: list[float]) -> float:
+        if not isinstance(left, list) or not isinstance(right, list) or len(left) != len(right):
+            raise TypeError("gpu.similarity: give two vectors from gpu.embed")
+        return sum(a * b for a, b in zip(left, right))
 
 
 gpu = Gpu()

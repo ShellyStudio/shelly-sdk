@@ -399,6 +399,7 @@ const GPU_PROBLEMS = {
 	"gpu-bad-request": "wrong options",
 	"gpu-timeout": "the task took too long",
 	"gpu-image-failed": "the graphics card image did not build",
+	"gpu-model-failed": "the model did not download",
 	"gpu-task-failed": "the task failed"
 }
 
@@ -429,6 +430,11 @@ const gpuSource = (source, name) => {
 	return { volume, path: source.path }
 }
 
+const embedItem = item => {
+	if (typeof item === "string") return { text: item }
+	return gpuSource(item, "embed");
+}
+
 const gpuWait = async (task, onProgress) => {
 	let last = null;
 	for (;;) {
@@ -453,6 +459,24 @@ export const gpu = {
 		if (typeof options?.to !== "string") throw new TypeError("gpu.transcode: give options.to, where to save the video");
 		const task = await gpuCall("transcode", { ...gpuSource(source, "transcode"), to: options.to, codec: options.codec, quality: options.quality, height: options.height, card: options.card });
 		return gpuWait(task, options.onProgress);
+	},
+	transcribe: async (source, options = {}) => {
+		const task = await gpuCall("transcribe", { ...gpuSource(source, "transcribe"), language: options.language, translateTo: options.translateTo, subtitles: options.subtitles, card: options.card });
+		return gpuWait(task, options.onProgress);
+	},
+	embed: async input => {
+		const isList = Array.isArray(input);
+		const task = await gpuCall("embed", { items: (isList ? input : [input]).map(embedItem) });
+		const { items } = await gpuWait(task);
+		if (isList) return items.map(item => item.vector ?? null);
+		if (!items[0]?.vector) throw gpuError("gpu-unsupported", items[0]?.error);
+		return items[0].vector;
+	},
+	similarity: (left, right) => {
+		if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) throw new TypeError("gpu.similarity: give two vectors from gpu.embed");
+		let sum = 0;
+		for (let index = 0; index < left.length; index++) sum += left[index] * right[index];
+		return sum;
 	}
 }
 
