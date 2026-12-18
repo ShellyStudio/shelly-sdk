@@ -13,10 +13,10 @@ GPU_PROBLEMS = {
     "gpu-unsupported": "not supported",
     "gpu-bad-request": "wrong options",
     "gpu-timeout": "the task took too long",
-    "gpu-image-failed": "the graphics card image did not build",
     "gpu-model-failed": "the model did not download",
     "gpu-no-model": "no such language model — the owner installs models in the server settings",
     "gpu-llm-failed": "the language model did not answer",
+    "gpu-image-failed": "the image did not download or build",
     "gpu-task-failed": "the task failed"
 }
 
@@ -99,6 +99,36 @@ class Gpu:
             if task.get("state") == "failed":
                 error = task.get("error") or {}
                 raise GpuError(error.get("code") or "gpu-llm-failed", error.get("message"))
+            task = _call(f"jobs/{task['id']}?after={sent}")
+
+    def run(self, image: str, command: list[str], volumes: list[Any] | None = None, card: str | None = None, timeout: str | None = None, on_output: Callable[[str], None] | None = None) -> dict[str, Any]:
+        if not isinstance(image, str):
+            raise TypeError("gpu.run: give a Docker image, like ghcr.io/owner/tool:1.2")
+        if not isinstance(command, list) or not all(isinstance(part, str) for part in command):
+            raise TypeError("gpu.run: give the command as a list of strings")
+        names = [volume.name if isinstance(volume, Volume) else volume for volume in volumes or []]
+        if not all(isinstance(name, str) for name in names):
+            raise TypeError("gpu.run: volumes are storage.volume(...) or their names")
+        task = _call("run", {"image": image, "command": command, "volumes": names, "card": card, "timeout": timeout})
+        sent = 0
+        line = ""
+        while True:
+            result = task.get("result") or {}
+            output = result.get("output") if isinstance(result.get("output"), str) else ""
+            if len(output) > sent:
+                if on_output is not None:
+                    parts = (line + output[sent:]).splitlines(keepends=True)
+                    line = parts.pop() if parts and not parts[-1].endswith(("\n", "\r")) else ""
+                    for part in parts:
+                        on_output(part.rstrip("\r\n"))
+                sent = len(output)
+            if task.get("state") == "done":
+                if on_output is not None and line:
+                    on_output(line)
+                return {"exit_code": result.get("exitCode"), "output": output}
+            if task.get("state") == "failed":
+                error = task.get("error") or {}
+                raise GpuError(error.get("code") or "gpu-task-failed", error.get("message"))
             task = _call(f"jobs/{task['id']}?after={sent}")
 
     def upscale(self, source: dict[str, Any], scale: int = 2, to: str | None = None, card: str | None = None, cards: str | list[str] | None = None, codec: str | None = None, quality: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict[str, Any]:

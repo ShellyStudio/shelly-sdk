@@ -398,7 +398,7 @@ const GPU_PROBLEMS = {
 	"gpu-unsupported": "not supported",
 	"gpu-bad-request": "wrong options",
 	"gpu-timeout": "the task took too long",
-	"gpu-image-failed": "the graphics card image did not build",
+	"gpu-image-failed": "the image did not download or build",
 	"gpu-model-failed": "the model did not download",
 	"gpu-no-model": "no such language model — the owner installs models in the server settings",
 	"gpu-llm-failed": "the language model did not answer",
@@ -466,6 +466,34 @@ export const gpu = {
 			}
 			if (task.state === "done") return text;
 			if (task.state === "failed") throw gpuError(task.error?.code ?? "gpu-llm-failed", task.error?.message);
+			task = await gpuCall(`jobs/${task.id}?after=${sent}`);
+		}
+	},
+	run: async (image, command, options = {}) => {
+		if (typeof image !== "string") throw new TypeError("gpu.run: give a Docker image, like ghcr.io/owner/tool:1.2");
+		if (!Array.isArray(command) || command.some(part => typeof part !== "string")) throw new TypeError("gpu.run: give the command as a list of strings");
+		const volumes = (options.volumes ?? []).map(volume => (typeof volume === "string" ? volume : volume?.name));
+		if (volumes.some(volume => typeof volume !== "string")) throw new TypeError("gpu.run: volumes are storage.volume(...) or their names");
+		let task = await gpuCall("run", { image, command, volumes, card: options.card, timeout: options.timeout });
+		let sent = 0;
+		let line = "";
+		const emit = (text, isLast) => {
+			if (typeof options.onOutput !== "function") return;
+			const lines = `${line}${text}`.split(/\r?\n/);
+			line = isLast ? "" : lines.pop();
+			for (const item of isLast && lines.at(-1) === "" ? lines.slice(0, -1) : lines) options.onOutput(item);
+		}
+		for (;;) {
+			const output = typeof task.result?.output === "string" ? task.result.output : "";
+			if (output.length > sent) {
+				emit(output.slice(sent), false);
+				sent = output.length;
+			}
+			if (task.state === "done") {
+				emit("", true);
+				return { exitCode: task.result.exitCode, output }
+			}
+			if (task.state === "failed") throw gpuError(task.error?.code ?? "gpu-task-failed", task.error?.message);
 			task = await gpuCall(`jobs/${task.id}?after=${sent}`);
 		}
 	},
