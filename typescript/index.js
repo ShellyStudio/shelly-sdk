@@ -399,6 +399,7 @@ const GPU_PROBLEMS = {
 	"gpu-bad-request": "wrong options",
 	"gpu-timeout": "the task took too long",
 	"gpu-image-failed": "the image did not download or build",
+	"gpu-busy": "the project already has 4 graphics card tasks running or waiting",
 	"gpu-model-failed": "the model did not download",
 	"gpu-no-model": "no such language model — the owner installs models in the server settings",
 	"gpu-llm-failed": "the language model did not answer",

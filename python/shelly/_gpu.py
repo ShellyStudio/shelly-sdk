@@ -17,6 +17,7 @@ GPU_PROBLEMS = {
     "gpu-no-model": "no such language model — the owner installs models in the server settings",
     "gpu-llm-failed": "the language model did not answer",
     "gpu-image-failed": "the image did not download or build",
+    "gpu-busy": "the project already has 4 graphics card tasks running or waiting",
     "gpu-task-failed": "the task failed"
 }
 
