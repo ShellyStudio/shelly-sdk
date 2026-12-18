@@ -255,8 +255,15 @@ export interface GpuTranscript {
 	card: string;
 }
 
+export interface GpuChatMessage {
+	role: "system" | "user" | "assistant";
+	text: string;
+}
+
 export declare const gpu: {
 	cards(): Promise<GpuCard[]>;
+	models(): Promise<{ name: string; sizeBytes: number; isDefault: boolean }[]>;
+	chat(messages: GpuChatMessage[], options?: { model?: string; maxTokens?: number; onToken?: (text: string) => void }): Promise<string>;
 	upscale(source: GpuSource, options?: { scale?: 2 | 3 | 4; to?: string; card?: string; cards?: "all" | string[]; codec?: "h264" | "hevc"; quality?: "small" | "balanced" | "best"; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; cards: string[] }>;
 	transcode(source: GpuSource, options: { to: string; codec?: "h264" | "hevc" | "av1"; height?: number; quality?: "small" | "balanced" | "best"; card?: string; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; sizeBytes: number }>;
 	embed(input: string | GpuSource): Promise<number[]>;

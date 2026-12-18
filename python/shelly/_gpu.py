@@ -15,6 +15,8 @@ GPU_PROBLEMS = {
     "gpu-timeout": "the task took too long",
     "gpu-image-failed": "the graphics card image did not build",
     "gpu-model-failed": "the model did not download",
+    "gpu-no-model": "no such language model — the owner installs models in the server settings",
+    "gpu-llm-failed": "the language model did not answer",
     "gpu-task-failed": "the task failed"
 }
 
@@ -76,6 +78,28 @@ def _wait(task: dict[str, Any], on_progress: Callable[[float], None] | None) -> 
 class Gpu:
     def cards(self) -> list[dict[str, Any]]:
         return snake(_call("cards"))
+
+    def models(self) -> list[dict[str, Any]]:
+        return snake(_call("models"))
+
+    def chat(self, messages: list[dict[str, str]], model: str | None = None, max_tokens: int | None = None, on_token: Callable[[str], None] | None = None) -> str:
+        if not isinstance(messages, list):
+            raise TypeError("gpu.chat: give a list of {\"role\": ..., \"text\": ...}")
+        task = _call("chat", {"messages": messages, "model": model, "maxTokens": max_tokens})
+        sent = 0
+        while True:
+            result = task.get("result") or {}
+            text = result.get("text") if isinstance(result.get("text"), str) else ""
+            if len(text) > sent:
+                if on_token is not None:
+                    on_token(text[sent:])
+                sent = len(text)
+            if task.get("state") == "done":
+                return text
+            if task.get("state") == "failed":
+                error = task.get("error") or {}
+                raise GpuError(error.get("code") or "gpu-llm-failed", error.get("message"))
+            task = _call(f"jobs/{task['id']}?after={sent}")
 
     def upscale(self, source: dict[str, Any], scale: int = 2, to: str | None = None, card: str | None = None, cards: str | list[str] | None = None, codec: str | None = None, quality: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict[str, Any]:
         task = _call("upscale", {**_source(source, "upscale"), "scale": scale, "to": to, "card": card, "cards": cards, "codec": codec, "quality": quality})

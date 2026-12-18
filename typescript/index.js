@@ -400,6 +400,8 @@ const GPU_PROBLEMS = {
 	"gpu-timeout": "the task took too long",
 	"gpu-image-failed": "the graphics card image did not build",
 	"gpu-model-failed": "the model did not download",
+	"gpu-no-model": "no such language model — the owner installs models in the server settings",
+	"gpu-llm-failed": "the language model did not answer",
 	"gpu-task-failed": "the task failed"
 }
 
@@ -451,6 +453,22 @@ const gpuWait = async (task, onProgress) => {
 
 export const gpu = {
 	cards: () => gpuCall("cards"),
+	models: () => gpuCall("models"),
+	chat: async (messages, options = {}) => {
+		if (!Array.isArray(messages)) throw new TypeError("gpu.chat: give a list of { role, text }");
+		let task = await gpuCall("chat", { messages, model: options.model, maxTokens: options.maxTokens });
+		let sent = 0;
+		for (;;) {
+			const text = typeof task.result?.text === "string" ? task.result.text : "";
+			if (text.length > sent) {
+				if (typeof options.onToken === "function") options.onToken(text.slice(sent));
+				sent = text.length;
+			}
+			if (task.state === "done") return text;
+			if (task.state === "failed") throw gpuError(task.error?.code ?? "gpu-llm-failed", task.error?.message);
+			task = await gpuCall(`jobs/${task.id}?after=${sent}`);
+		}
+	},
 	upscale: async (source, options = {}) => {
 		const task = await gpuCall("upscale", { ...gpuSource(source, "upscale"), scale: options.scale, to: options.to, card: options.card, cards: options.cards, codec: options.codec, quality: options.quality });
 		return gpuWait(task, options.onProgress);
